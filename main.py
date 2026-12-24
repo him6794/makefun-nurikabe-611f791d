@@ -331,7 +331,9 @@ def solve_grid(grid, height, width):
                                       or len(frontier) < len(best_frontier)):
                         best_frontier = frontier
         if best_frontier:
-            target = min(best_frontier)
+            def _score(f):
+                return sum(1 for nb in _NB[f] if state[nb] != 0)
+            target = max(sorted(best_frontier), key=_score)
             for value in (1, 2):
                 child = state[:]
                 child[target] = value
