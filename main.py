@@ -44,6 +44,11 @@ def solve_grid(grid, height, width):
         Returns False on contradiction. Mutates state."""
         changed = True
         first_round = True
+        right_edge = 0
+        left_edge = 0
+        for _r in range(height):
+            right_edge |= 1 << (_r * width + width - 1)
+            left_edge |= 1 << (_r * width)
         while changed:
             changed = False
             white_added = False
@@ -220,50 +225,44 @@ def solve_grid(grid, height, width):
                                 state[ii] = 1
                                 white_added = True
                                 changed = True
-            # --- sea articulation ---
+            # --- sea articulation + connectivity (bitmask dilation) ---
             blacks_pre = [idx for idx in range(height * width)
                           if state[idx] == 2]
-            if len(blacks_pre) >= 2 and (first_round or black_added):
-                start = blacks_pre[0]
-                black_set = set(blacks_pre)
-                n_blacks = len(blacks_pre)
-                for idx in range(height * width):
-                    if state[idx] != 0 or idx == start:
-                        continue
-                    if not any(state[nb] == 2 for nb in _NB[idx]):
-                        continue  # cut cells touch a black cell
-                    seen = bytearray(height * width)
-                    seen[start] = 1
-                    found = 1 if start in black_set else 0
-                    dq = deque([start])
-                    while dq and found < n_blacks:
-                        ci = dq.popleft()
-                        for nb in _NB[ci]:
-                            if nb == idx or seen[nb]:
-                                continue
-                            if state[nb] != 1:
-                                seen[nb] = 1
-                                if nb in black_set:
-                                    found += 1
-                                dq.append(nb)
-                    if found < n_blacks:
-                        state[idx] = 2
-                        black_added = True
-                        changed = True
-            # --- sea connectivity ---
             if blacks_pre and (first_round or white_added or black_added):
-                seen = bytearray(height * width)
-                seen[blacks_pre[0]] = 1
-                dq = deque([blacks_pre[0]])
-                while dq:
-                    ci = dq.popleft()
-                    for nb in _NB[ci]:
-                        if not seen[nb] and state[nb] != 1:
-                            seen[nb] = 1
-                            dq.append(nb)
-                for b in blacks_pre:
-                    if not seen[b]:
-                        return False
+                white_mask = 0
+                black_mask = 0
+                for ii in range(height * width):
+                    if state[ii] == 1:
+                        white_mask |= 1 << ii
+                    elif state[ii] == 2:
+                        black_mask |= 1 << ii
+                allowed = (~white_mask) & ((1 << (height * width)) - 1)
+                def flood(start_bit, allow):
+                    seen = start_bit
+                    while True:
+                        grow = (((seen & ~right_edge) << 1)
+                                | ((seen & ~left_edge) >> 1)
+                                | (seen << width) | (seen >> width)) \
+                            & allow & ~seen
+                        if not grow:
+                            return seen
+                        seen |= grow
+                        if (seen & black_mask) == black_mask:
+                            return seen
+                start = blacks_pre[0]
+                if len(blacks_pre) >= 2 and (first_round or black_added):
+                    for idx in range(height * width):
+                        if state[idx] != 0 or idx == start:
+                            continue
+                        if not any(state[nb] == 2 for nb in _NB[idx]):
+                            continue  # cut cells touch a black cell
+                        if (flood(1 << start, allowed & ~(1 << idx))
+                                & black_mask) != black_mask:
+                            state[idx] = 2
+                            black_added = True
+                            changed = True
+                if (flood(1 << start, allowed) & black_mask) != black_mask:
+                    return False
             first_round = False
         return True
 
@@ -274,6 +273,8 @@ def solve_grid(grid, height, width):
             for idx in range(height * width):
                 if state[idx] != 0:
                     continue
+                if not any(state[nb] != 0 for nb in _NB[idx]):
+                    continue  # only frontier cells matter at root
                 # try white
                 trial = state[:]
                 trial[idx] = 1
