@@ -52,6 +52,7 @@ def solve_grid(grid, height, width):
         for _r in range(height):
             right_edge |= 1 << (_r * width + width - 1)
             left_edge |= 1 << (_r * width)
+        propagate._last_2x2_nblack = -1
         while changed:
             changed = False
             white_added = False
@@ -210,24 +211,28 @@ def solve_grid(grid, height, width):
                     _st[idx] = 2
                     black_added = True
                     changed = True
-            # --- 2x2 rules ---
-            for r in range(height - 1):
-                base = r * width
-                for c in range(width - 1):
-                    i00 = base + c
-                    i01 = i00 + 1
-                    i10 = i00 + width
-                    i11 = i10 + 1
-                    cnt2 = (_st[i00] == 2) + (_st[i01] == 2) \
-                        + (_st[i10] == 2) + (_st[i11] == 2)
-                    if cnt2 == 4:
-                        return False
-                    if cnt2 == 3:
-                        for ii in (i00, i01, i10, i11):
-                            if _st[ii] == 0:
-                                _st[ii] = 1
-                                white_added = True
-                                changed = True
+            # --- 2x2 rules: only when a black was added since the
+            # last pass (the sea section adds blacks after this point) ---
+            _nblack = _st.count(2)
+            if first_round or _nblack != propagate._last_2x2_nblack:
+                propagate._last_2x2_nblack = _nblack
+                for r in range(height - 1):
+                    base = r * width
+                    for c in range(width - 1):
+                        i00 = base + c
+                        i01 = i00 + 1
+                        i10 = i00 + width
+                        i11 = i10 + 1
+                        cnt2 = (_st[i00] == 2) + (_st[i01] == 2) \
+                            + (_st[i10] == 2) + (_st[i11] == 2)
+                        if cnt2 == 4:
+                            return False
+                        if cnt2 == 3:
+                            for ii in (i00, i01, i10, i11):
+                                if _st[ii] == 0:
+                                    _st[ii] = 1
+                                    white_added = True
+                                    changed = True
             # --- sea articulation + connectivity (bitmask dilation) ---
             blacks_pre = [idx for idx in range(height * width)
                           if _st[idx] == 2]
