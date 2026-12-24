@@ -295,7 +295,7 @@ def solve_grid(grid, height, width):
     def search(state, depth=0):
         if not propagate(state):
             return None
-        if depth == 0 and state.count(0) > 60 and not deep_propagate(state):
+        if depth == 0 and state.count(0) > 60 and len(clue) < 20 and not deep_propagate(state):
             return None
         # pick unknown cell: prefer frontier cells adjacent to a white
         # component, else any unknown with most decided neighbours
