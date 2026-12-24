@@ -44,6 +44,9 @@ def solve_grid(grid, height, width):
         Returns False on contradiction. Mutates state."""
         changed = True
         first_round = True
+        _nb = _NB
+        _st = state
+        _dq = deque
         right_edge = 0
         left_edge = 0
         for _r in range(height):
@@ -57,7 +60,7 @@ def solve_grid(grid, height, width):
             comp = [-1] * (height * width)
             comps = []  # (cells list[int], clue value or 0, clue count)
             for idx in range(height * width):
-                if state[idx] == 1 and comp[idx] == -1:
+                if _st[idx] == 1 and comp[idx] == -1:
                     cells = []
                     clue_val = 0
                     clue_cnt = 0
@@ -69,8 +72,8 @@ def solve_grid(grid, height, width):
                         if clue_flat[ci]:
                             clue_cnt += 1
                             clue_val = clue_flat[ci]
-                        for nb in _NB[ci]:
-                            if state[nb] == 1 and comp[nb] == -1:
+                        for nb in _nb[ci]:
+                            if _st[nb] == 1 and comp[nb] == -1:
                                 comp[nb] = len(comps)
                                 stack.append(nb)
                     comps.append((cells, clue_val, clue_cnt))
@@ -80,15 +83,15 @@ def solve_grid(grid, height, width):
                     return False
                 frontier = set()
                 for ci in cells:
-                    for nb in _NB[ci]:
-                        if state[nb] == 0:
+                    for nb in _nb[ci]:
+                        if _st[nb] == 0:
                             frontier.add(nb)
                 if clue_cnt == 1:
                     if len(cells) > clue_val:
                         return False
                     if len(cells) == clue_val:
                         for nb in frontier:
-                            state[nb] = 2
+                            _st[nb] = 2
                             black_added = True
                             changed = True
                     elif not frontier:
@@ -100,17 +103,17 @@ def solve_grid(grid, height, width):
                         seen = bytearray(height * width)
                         for ci in cells:
                             seen[ci] = 1
-                        dq = deque((ci, 0) for ci in cells)
+                        dq = _dq((ci, 0) for ci in cells)
                         reachable = set()
                         while dq:
                             ci, depth = dq.popleft()
                             if depth == need:
                                 continue
-                            for nb in _NB[ci]:
+                            for nb in _nb[ci]:
                                 if seen[nb]:
                                     continue
                                 seen[nb] = 1
-                                v = state[nb]
+                                v = _st[nb]
                                 if v == 0:
                                     reachable.add(nb)
                                     dq.append((nb, depth + 1))
@@ -121,8 +124,8 @@ def solve_grid(grid, height, width):
                             return False
                         if len(reachable) == need:
                             for nb in reachable:
-                                if state[nb] == 0:
-                                    state[nb] = 1
+                                if _st[nb] == 0:
+                                    _st[nb] = 1
                                     white_added = True
                                     changed = True
                         elif len(reachable) <= need + 2:
@@ -130,17 +133,17 @@ def solve_grid(grid, height, width):
                                 seen = bytearray(height * width)
                                 for ci in cells:
                                     seen[ci] = 1
-                                dq = deque((ci, 0) for ci in cells)
+                                dq = _dq((ci, 0) for ci in cells)
                                 cnt = 0
                                 while dq:
                                     ci, depth = dq.popleft()
                                     if depth == need:
                                         continue
-                                    for nb in _NB[ci]:
+                                    for nb in _nb[ci]:
                                         if seen[nb] or nb == f:
                                             continue
                                         seen[nb] = 1
-                                        v = state[nb]
+                                        v = _st[nb]
                                         if v == 0:
                                             cnt += 1
                                             dq.append((nb, depth + 1))
@@ -148,7 +151,7 @@ def solve_grid(grid, height, width):
                                             cnt += 1
                                             dq.append((nb, depth + 1))
                                 if cnt < need:
-                                    state[f] = 1
+                                    _st[f] = 1
                                     white_added = True
                                     changed = True
                                     break
@@ -156,23 +159,23 @@ def solve_grid(grid, height, width):
                     if not frontier:
                         # labeling lagged: a white neighbour from another
                         # component set this round means it merges now
-                        if any(state[nb] == 1 and comp[nb] != gid
-                               for ci in cells for nb in _NB[ci]):
+                        if any(_st[nb] == 1 and comp[nb] != gid
+                               for ci in cells for nb in _nb[ci]):
                             continue
                         return False
                     # BFS through unknown/white to a clue cell
                     seen = bytearray(height * width)
                     for ci in cells:
                         seen[ci] = 1
-                    dq = deque(cells)
+                    dq = _dq(cells)
                     reached_clue = False
                     while dq:
                         ci = dq.popleft()
-                        for nb in _NB[ci]:
+                        for nb in _nb[ci]:
                             if seen[nb]:
                                 continue
                             seen[nb] = 1
-                            v = state[nb]
+                            v = _st[nb]
                             if v == 1 and clue_flat[nb]:
                                 reached_clue = True
                                 dq.clear()
@@ -183,12 +186,12 @@ def solve_grid(grid, height, width):
                         return False
             # --- cell-level rules ---
             for idx in range(height * width):
-                if state[idx] != 0:
+                if _st[idx] != 0:
                     continue
                 comps_seen = set()
                 has_unknown_nb = False
-                for nb in _NB[idx]:
-                    v = state[nb]
+                for nb in _nb[idx]:
+                    v = _st[nb]
                     if v == 1:
                         gid = comp[nb]
                         if gid == -1:
@@ -199,12 +202,12 @@ def solve_grid(grid, height, width):
                 if len(comps_seen) >= 2 and all(
                         gid == -2 or (gid >= 0 and comps[gid][2] == 1)
                         for gid in comps_seen):
-                    state[idx] = 2
+                    _st[idx] = 2
                     black_added = True
                     changed = True
                 elif not has_unknown_nb and not comps_seen \
                         and not clue_flat[idx]:
-                    state[idx] = 2
+                    _st[idx] = 2
                     black_added = True
                     changed = True
             # --- 2x2 rules ---
@@ -215,33 +218,34 @@ def solve_grid(grid, height, width):
                     i01 = i00 + 1
                     i10 = i00 + width
                     i11 = i10 + 1
-                    cnt2 = (state[i00] == 2) + (state[i01] == 2) \
-                        + (state[i10] == 2) + (state[i11] == 2)
+                    cnt2 = (_st[i00] == 2) + (_st[i01] == 2) \
+                        + (_st[i10] == 2) + (_st[i11] == 2)
                     if cnt2 == 4:
                         return False
                     if cnt2 == 3:
                         for ii in (i00, i01, i10, i11):
-                            if state[ii] == 0:
-                                state[ii] = 1
+                            if _st[ii] == 0:
+                                _st[ii] = 1
                                 white_added = True
                                 changed = True
             # --- sea articulation + connectivity (bitmask dilation) ---
             blacks_pre = [idx for idx in range(height * width)
-                          if state[idx] == 2]
+                          if _st[idx] == 2]
             if blacks_pre and (first_round or white_added or black_added):
                 white_mask = 0
                 black_mask = 0
                 for ii in range(height * width):
-                    if state[ii] == 1:
+                    if _st[ii] == 1:
                         white_mask |= 1 << ii
-                    elif state[ii] == 2:
+                    elif _st[ii] == 2:
                         black_mask |= 1 << ii
                 allowed = (~white_mask) & ((1 << (height * width)) - 1)
+                _re = ~right_edge; _le = ~left_edge
                 def flood(start_bit, allow):
                     seen = start_bit
                     while True:
-                        grow = (((seen & ~right_edge) << 1)
-                                | ((seen & ~left_edge) >> 1)
+                        grow = (((seen & _re) << 1)
+                                | ((seen & _le) >> 1)
                                 | (seen << width) | (seen >> width)) \
                             & allow & ~seen
                         if not grow:
@@ -252,13 +256,13 @@ def solve_grid(grid, height, width):
                 start = blacks_pre[0]
                 if len(blacks_pre) >= 2 and (first_round or black_added):
                     for idx in range(height * width):
-                        if state[idx] != 0 or idx == start:
+                        if _st[idx] != 0 or idx == start:
                             continue
-                        if not any(state[nb] == 2 for nb in _NB[idx]):
+                        if not any(_st[nb] == 2 for nb in _nb[idx]):
                             continue  # cut cells touch a black cell
                         if (flood(1 << start, allowed & ~(1 << idx))
                                 & black_mask) != black_mask:
-                            state[idx] = 2
+                            _st[idx] = 2
                             black_added = True
                             changed = True
                 if (flood(1 << start, allowed) & black_mask) != black_mask:
