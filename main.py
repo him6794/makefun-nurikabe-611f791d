@@ -295,11 +295,48 @@ def solve_grid(grid, height, width):
     def search(state, depth=0):
         if not propagate(state):
             return None
-        if depth == 0 and state.count(0) > 60 and len(clue) < 20 and not deep_propagate(state):
+        if depth == 0 and state.count(0) > 9999 and not deep_propagate(state):
+            return None
+        # branch on the clue island with the smallest frontier (most
+        # constrained island needing growth), if any
+        target = -1
+        best_frontier = None
+        seen_comp = [-1] * (height * width)
+        for idx in range(height * width):
+            if state[idx] == 1 and seen_comp[idx] == -1:
+                stack = [idx]
+                seen_comp[idx] = 0
+                cells = []
+                clue_val = 0
+                while stack:
+                    ci = stack.pop()
+                    cells.append(ci)
+                    if clue_flat[ci]:
+                        clue_val = clue_flat[ci]
+                    for nb in _NB[ci]:
+                        if state[nb] == 1 and seen_comp[nb] == -1:
+                            seen_comp[nb] = 0
+                            stack.append(nb)
+                if clue_val and len(cells) < clue_val:
+                    frontier = set()
+                    for ci in cells:
+                        for nb in _NB[ci]:
+                            if state[nb] == 0:
+                                frontier.add(nb)
+                    if frontier and (best_frontier is None
+                                      or len(frontier) < len(best_frontier)):
+                        best_frontier = frontier
+        if best_frontier:
+            target = min(best_frontier)
+            for value in (1, 2):
+                child = state[:]
+                child[target] = value
+                result = search(child, depth + 1)
+                if result is not None:
+                    return result
             return None
         # pick unknown cell: prefer frontier cells adjacent to a white
         # component, else any unknown with most decided neighbours
-        target = -1
         target_score = -1
         target_frontier = False
         for idx in range(height * width):
