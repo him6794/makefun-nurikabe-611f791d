@@ -270,6 +270,7 @@ def solve_grid(grid, height, width):
                             _st[idx] = 2
                             black_added = True
                             changed = True
+                            break  # re-run next round with updated masks
                 if (flood(1 << start, allowed) & black_mask) != black_mask:
                     return False
             first_round = False
