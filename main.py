@@ -34,8 +34,12 @@ def solve_grid(grid, height, width):
     _NB = []
     for _r in range(height):
         for _c in range(width):
-            _NB.append([_nr * width + _nc
-                        for _nr, _nc in neighbours(_r, _c)])
+            _lst = []
+            if _r > 0: _lst.append((_r - 1) * width + _c)
+            if _r + 1 < height: _lst.append((_r + 1) * width + _c)
+            if _c > 0: _lst.append(_r * width + _c - 1)
+            if _c + 1 < width: _lst.append(_r * width + _c + 1)
+            _NB.append(_lst)
 
     clue_flat = [clue[r][c] for r in range(height) for c in range(width)]
     _FULL_MASK = (1 << (height * width)) - 1
