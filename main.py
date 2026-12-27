@@ -38,6 +38,7 @@ def solve_grid(grid, height, width):
                         for _nr, _nc in neighbours(_r, _c)])
 
     clue_flat = [clue[r][c] for r in range(height) for c in range(width)]
+    _FULL_MASK = (1 << (height * width)) - 1
 
     def propagate(state):
         """state: bytearray of length H*W, 0 unknown, 1 white, 2 black.
@@ -244,7 +245,7 @@ def solve_grid(grid, height, width):
                         white_mask |= 1 << ii
                     elif _st[ii] == 2:
                         black_mask |= 1 << ii
-                allowed = (~white_mask) & ((1 << (height * width)) - 1)
+                allowed = (~white_mask) & _FULL_MASK
                 _re = ~right_edge; _le = ~left_edge
                 def flood(start_bit, allow):
                     seen = start_bit
