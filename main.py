@@ -327,6 +327,8 @@ def solve_grid(grid, height, width):
                         if state[nb] == 1 and seen_comp[nb] == -1:
                             seen_comp[nb] = 0
                             stack.append(nb)
+                    if clue_val and len(cells) >= clue_val:
+                        break
                 if clue_val and len(cells) < clue_val:
                     frontier = set()
                     for ci in cells:
