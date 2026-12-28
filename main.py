@@ -260,9 +260,14 @@ def solve_grid(grid, height, width):
                                 white_added = True
                                 changed = True
             # --- sea articulation + connectivity (bitmask dilation) ---
-            blacks_pre = [idx for idx in _RANGE
-                          if _st[idx] == 2]
-            if blacks_pre and (first_round or white_added or black_added):
+            if first_round or white_added or black_added:
+                blacks_pre = [idx for idx in _RANGE
+                              if _st[idx] == 2]
+                if not blacks_pre:
+                    blacks_pre = None
+            else:
+                blacks_pre = None
+            if blacks_pre:
                 white_mask = 0
                 black_mask = 0
                 for ii in _RANGE:
