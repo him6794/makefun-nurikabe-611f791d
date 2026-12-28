@@ -42,6 +42,7 @@ def solve_grid(grid, height, width):
             _NB.append(_lst)
 
     clue_flat = [clue[r][c] for r in range(height) for c in range(width)]
+    _RANGE = range(height * width)
     _FULL_MASK = (1 << (height * width)) - 1
 
     def propagate(state):
@@ -65,7 +66,7 @@ def solve_grid(grid, height, width):
             # --- label white components (flat indices) ---
             comp = [-1] * (height * width)
             comps = []  # (cells list[int], clue value or 0, clue count)
-            for idx in range(height * width):
+            for idx in _RANGE:
                 if _st[idx] == 1 and comp[idx] == -1:
                     cells = []
                     clue_val = 0
@@ -191,7 +192,7 @@ def solve_grid(grid, height, width):
                     if not reached_clue:
                         return False
             # --- cell-level rules ---
-            for idx in range(height * width):
+            for idx in _RANGE:
                 if _st[idx] != 0:
                     continue
                 comps_seen = set()
@@ -239,12 +240,12 @@ def solve_grid(grid, height, width):
                                     white_added = True
                                     changed = True
             # --- sea articulation + connectivity (bitmask dilation) ---
-            blacks_pre = [idx for idx in range(height * width)
+            blacks_pre = [idx for idx in _RANGE
                           if _st[idx] == 2]
             if blacks_pre and (first_round or white_added or black_added):
                 white_mask = 0
                 black_mask = 0
-                for ii in range(height * width):
+                for ii in _RANGE:
                     if _st[ii] == 1:
                         white_mask |= 1 << ii
                     elif _st[ii] == 2:
@@ -269,7 +270,7 @@ def solve_grid(grid, height, width):
                 # only change when a white cell was added since the
                 # last sea pass; black-only changes re-run the same floods
                 if len(blacks_pre) >= 2 and (first_round or white_added):
-                    for idx in range(height * width):
+                    for idx in _RANGE:
                         if _st[idx] != 0 or idx == start:
                             continue
                         if not any(_st[nb] == 2 for nb in _nb[idx]):
@@ -289,7 +290,7 @@ def solve_grid(grid, height, width):
         changed_any = True
         while changed_any:
             changed_any = False
-            for idx in range(height * width):
+            for idx in _RANGE:
                 if state[idx] != 0:
                     continue
                 if not any(state[nb] != 0 for nb in _NB[idx]):
@@ -321,7 +322,7 @@ def solve_grid(grid, height, width):
         target = -1
         best_frontier = None
         seen_comp = [-1] * (height * width)
-        for idx in range(height * width):
+        for idx in _RANGE:
             if state[idx] == 1 and seen_comp[idx] == -1:
                 stack = [idx]
                 seen_comp[idx] = 0
@@ -363,7 +364,7 @@ def solve_grid(grid, height, width):
         # component, else any unknown with most decided neighbours
         target_score = -1
         target_frontier = False
-        for idx in range(height * width):
+        for idx in _RANGE:
             if state[idx] != 0:
                 continue
             r, c = divmod(idx, width)
