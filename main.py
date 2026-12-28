@@ -59,6 +59,7 @@ def solve_grid(grid, height, width):
             right_edge |= 1 << (_r * width + width - 1)
             left_edge |= 1 << (_r * width)
         propagate._last_2x2_nblack = -1
+        _new_blacks = []
         while changed:
             changed = False
             white_added = False
@@ -99,6 +100,7 @@ def solve_grid(grid, height, width):
                     if len(cells) == clue_val:
                         for nb in frontier:
                             _st[nb] = 2
+                            _new_blacks.append(nb)
                             black_added = True
                             changed = True
                     elif not frontier:
@@ -211,11 +213,13 @@ def solve_grid(grid, height, width):
                         gid == -2 or (gid >= 0 and comps[gid][2] == 1)
                         for gid in comps_seen):
                     _st[idx] = 2
+                    _new_blacks.append(idx)
                     black_added = True
                     changed = True
                 elif not has_unknown_nb and not comps_seen \
                         and not clue_flat[idx]:
                     _st[idx] = 2
+                    _new_blacks.append(idx)
                     black_added = True
                     changed = True
             # --- 2x2 rules: only when a black was added since the
@@ -223,23 +227,39 @@ def solve_grid(grid, height, width):
             _nblack = _st.count(2)
             if first_round or _nblack != propagate._last_2x2_nblack:
                 propagate._last_2x2_nblack = _nblack
-                for r in range(height - 1):
-                    base = r * width
-                    for c in range(width - 1):
-                        i00 = base + c
-                        i01 = i00 + 1
-                        i10 = i00 + width
-                        i11 = i10 + 1
-                        cnt2 = (_st[i00] == 2) + (_st[i01] == 2) \
-                            + (_st[i10] == 2) + (_st[i11] == 2)
-                        if cnt2 == 4:
-                            return False
-                        if cnt2 == 3:
-                            for ii in (i00, i01, i10, i11):
-                                if _st[ii] == 0:
-                                    _st[ii] = 1
-                                    white_added = True
-                                    changed = True
+                if first_round:
+                    squares = ((r, c) for r in range(height - 1)
+                               for c in range(width - 1))
+                else:
+                    seen_sq = set()
+                    squares = []
+                    for nb in _new_blacks:
+                        _r, _c = divmod(nb, width)
+                        for _dr in (-1, 0):
+                            _rr = _r + _dr
+                            if not (0 <= _rr < height - 1):
+                                continue
+                            for _dc in (-1, 0):
+                                _cc = _c + _dc
+                                if 0 <= _cc < width - 1 and (_rr, _cc) not in seen_sq:
+                                    seen_sq.add((_rr, _cc))
+                                    squares.append((_rr, _cc))
+                _new_blacks.clear()
+                for r, c in squares:
+                    i00 = r * width + c
+                    i01 = i00 + 1
+                    i10 = i00 + width
+                    i11 = i10 + 1
+                    cnt2 = (_st[i00] == 2) + (_st[i01] == 2) \
+                        + (_st[i10] == 2) + (_st[i11] == 2)
+                    if cnt2 == 4:
+                        return False
+                    if cnt2 == 3:
+                        for ii in (i00, i01, i10, i11):
+                            if _st[ii] == 0:
+                                _st[ii] = 1
+                                white_added = True
+                                changed = True
             # --- sea articulation + connectivity (bitmask dilation) ---
             blacks_pre = [idx for idx in _RANGE
                           if _st[idx] == 2]
@@ -279,6 +299,7 @@ def solve_grid(grid, height, width):
                         if (flood(1 << start, allowed & ~(1 << idx))
                                 & black_mask) != black_mask:
                             _st[idx] = 2
+                            _new_blacks.append(idx)
                             black_added = True
                             changed = True
                             break  # re-run next round with updated masks
