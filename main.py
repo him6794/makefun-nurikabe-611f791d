@@ -216,8 +216,7 @@ def solve_grid(grid, height, width):
                     _new_blacks.append(idx)
                     black_added = True
                     changed = True
-                elif not has_unknown_nb and not comps_seen \
-                        and not clue_flat[idx]:
+                elif not has_unknown_nb and not comps_seen:
                     _st[idx] = 2
                     _new_blacks.append(idx)
                     black_added = True
