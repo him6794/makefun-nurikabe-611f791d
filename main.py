@@ -251,20 +251,24 @@ def solve_grid(grid, height, width):
                         black_mask |= 1 << ii
                 allowed = (~white_mask) & _FULL_MASK
                 _re = ~right_edge; _le = ~left_edge
-                def flood(start_bit, allow):
+                def flood(start_bit, allow, _re=_re, _le=_le,
+                          _bm=black_mask, _w=width):
                     seen = start_bit
                     while True:
                         grow = (((seen & _re) << 1)
                                 | ((seen & _le) >> 1)
-                                | (seen << width) | (seen >> width)) \
+                                | (seen << _w) | (seen >> _w)) \
                             & allow & ~seen
                         if not grow:
                             return seen
                         seen |= grow
-                        if (seen & black_mask) == black_mask:
+                        if (seen & _bm) == _bm:
                             return seen
                 start = blacks_pre[0]
-                if len(blacks_pre) >= 2 and (first_round or black_added):
+                # allowed = non-white cells, so articulation results
+                # only change when a white cell was added since the
+                # last sea pass; black-only changes re-run the same floods
+                if len(blacks_pre) >= 2 and (first_round or white_added):
                     for idx in range(height * width):
                         if _st[idx] != 0 or idx == start:
                             continue
