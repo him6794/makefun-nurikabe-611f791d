@@ -195,7 +195,7 @@ def solve_grid(grid, height, width):
             for idx in _RANGE:
                 if _st[idx] != 0:
                     continue
-                comps_seen = set()
+                comps_seen = []
                 has_unknown_nb = False
                 for nb in _nb[idx]:
                     v = _st[nb]
@@ -203,7 +203,8 @@ def solve_grid(grid, height, width):
                         gid = comp[nb]
                         if gid == -1:
                             gid = -2 if clue_flat[nb] else -3
-                        comps_seen.add(gid)
+                        if gid not in comps_seen:
+                            comps_seen.append(gid)
                     elif v == 0:
                         has_unknown_nb = True
                 if len(comps_seen) >= 2 and all(
